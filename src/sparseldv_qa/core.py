@@ -7,7 +7,8 @@ import numpy as np
 from scipy.spatial.distance import cdist
 
 __all__ = ['complex_frac', 'quality_weights', 'graph_laplacian', 'select_points',
-           'reconstruct', 'group_splits', 'evaluate_reconstruction']
+           'require_observed_component', 'reconstruct', 'group_splits',
+           'evaluate_reconstruction']
 
 
 def complex_frac(a, b, axis=-1):
@@ -78,6 +79,27 @@ def select_points(training, count, quality=None, ridge=0.05):
     return np.asarray(chosen,int)
 
 
+def require_observed_component(laplacian, indices):
+    """Reject graphs with a connected component that contains no observed point.
+
+    A k-nearest-neighbour graph can split into disconnected components (e.g. two
+    plates, a gap in the scan grid). Points in a component without any observation
+    are not reconstructed but silently driven to ~0 by the 1e-10 diagonal shift,
+    which looks like a valid prediction of zero vibration.
+    """
+    from scipy.sparse.csgraph import connected_components
+    adjacency = (np.abs(np.asarray(laplacian, float)) > 0).astype(int)
+    np.fill_diagonal(adjacency, 0)
+    n_components, labels = connected_components(adjacency, directed=False)
+    observed = np.unique(labels[np.asarray(indices, int)])
+    missing = np.setdiff1d(np.arange(n_components), observed)
+    if missing.size:
+        n_points = int(np.isin(labels, missing).sum())
+        raise ValueError(
+            f'{missing.size} graph component(s) with {n_points} point(s) contain no '
+            'observed point; increase neighbors or place a sensor in every component')
+
+
 def reconstruct(observed, indices, laplacian, alpha=0.1, quality=None):
     """Solve (D + alpha L + eps I) H = D H_obs for all frequency bins.
 
@@ -98,6 +120,7 @@ def reconstruct(observed, indices, laplacian, alpha=0.1, quality=None):
     q=np.ones(len(s)) if quality is None else np.asarray(quality,float)
     if q.shape!=(len(s),) or not np.isfinite(q).all() or np.any((q<=0)|(q>1)):
         raise ValueError('observation quality must be in (0,1]')
+    require_observed_component(l, s)
     d=np.zeros(n);d[s]=q;rhs=np.zeros((n,y.shape[1]),complex);rhs[s]=q[:,None]*y
     return np.linalg.solve(np.diag(d)+alpha*l+1e-10*np.eye(n),rhs)
 
