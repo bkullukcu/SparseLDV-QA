@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — reject unobserved graph components
+
+- `reconstruct` and `graph_operator` now raise `ValueError` when the k-nearest-neighbour graph
+  has a connected component without any observed point (new helper
+  `require_observed_component`). Previously, such points were silently reconstructed as
+  zero vibration by the 1e-10 diagonal shift.
+- Behaviour change: inputs that used to return near-zero predictions for unobserved
+  components now fail explicitly.
+
 ## Unreleased — README figures and documentation
 
 - Two README figures generated from deterministic two-resonance FRFs, including training-only spatial selection and held-out complex reconstruction.
