@@ -2,11 +2,11 @@
 
 **Sensor placement and complex frequency-response reconstruction for sparse vibrometry.**
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23661585.svg)](https://doi.org/10.5281/zenodo.23661585)
+Archived **v0.8.2**: [Zenodo](https://doi.org/10.5281/zenodo.23661585). This DOI does not identify v0.8.3.
 
 SparseLDV-QA selects spatial measurement locations from training FRFs and reconstructs the complex response at unmeasured locations. The package exposes response-based selection, geometric and QR/POD baselines, graph-regularized reconstruction, and held-out error measures. It is intended for researchers working with scanning laser Doppler vibrometry and other spatially sampled FRF data.
 
-**Research software preview · v0.8.2 · Python 3.10–3.13 · MIT**
+**Research software preview · v0.8.3 · Python 3.10–3.13 · MIT**
 
 ## Example: select points, reconstruct responses
 
@@ -61,7 +61,7 @@ $$
 
 where $\mathbf{L}$ is a graph Laplacian derived from spatial coordinates, $\mathbf{D}$ contains observation weights at the measured positions, and $\mathbf{B}$ contains the weighted measured complex FRFs. The regularization parameter $\alpha$ controls spatial smoothing. Sensor selection and parameter tuning must use training data only.
 
-Evaluation reports complex-response NRMSE and median FRAC at withheld positions. For experimental comparisons, use reference FRFs from independent measurement groups.
+Evaluation reports complex-response NRMSE and median FRAC at withheld positions. The API also returns retrospective completed-field NRMSE (exact measured points assumed), absolute error and the omitted truth norm. Use `null_predictions(training, observed, indices)` to compare zero-fill and training-mean predictions on the same measurement layout. The graph default is a transparent baseline, not a universal recommendation. For experimental comparisons, use reference FRFs from independent measurement groups.
 
 ## Inputs and outputs
 
