@@ -40,7 +40,7 @@ def idw_operator(coordinates, selected, neighbors=4, power=2):
 def rbf_operator(coordinates,selected,length_scale_factor=2.0,regularization=1e-4):
     """Gaussian RBF kernel ridge interpolation with geometry-fixed bandwidth."""
     x,s=_validate_coordinates_indices(coordinates,selected)
-    if length_scale_factor<=0 or regularization<=0:raise ValueError('positive bandwidth and ridge required')
+    if not np.isfinite(length_scale_factor) or not np.isfinite(regularization) or length_scale_factor<=0 or regularization<=0:raise ValueError('positive bandwidth and ridge required')
     ds=cdist(x,x)
     nearest=np.min(np.where(np.eye(len(x),dtype=bool),np.inf,ds),axis=1)
     # physical dimension is inferred from coordinate units; ell = 2 * median nearest spacing
@@ -52,7 +52,7 @@ def rbf_operator(coordinates,selected,length_scale_factor=2.0,regularization=1e-
 def graph_operator(coordinates, selected, alpha=0.1, neighbors=6):
     """Tikhonov smoothing operator equivalent to original graph reconstruction."""
     x,s=_validate_coordinates_indices(coordinates,selected)
-    if alpha<=0:raise ValueError('alpha > 0 required')
+    if not np.isfinite(alpha) or alpha<=0:raise ValueError('alpha > 0 required')
     L=graph_laplacian(x,neighbors=neighbors)
     A=alpha*L+1e-10*np.eye(len(x))
     A[s,s]+=1
@@ -82,7 +82,7 @@ def pod_operator(coordinates,selected,training,n_modes=8,regularization=0.025):
     x,s=_validate_coordinates_indices(coordinates,selected)
     h=np.asarray(training)
     if h.shape[1]!=len(x):raise ValueError('training point dimension mismatch')
-    if regularization<=0:raise ValueError('ridge > 0 required')
+    if not np.isfinite(regularization) or regularization<=0:raise ValueError('ridge > 0 required')
     U=pod_basis(h,min(n_modes,len(s)))
     Us=U[s]
     return U@np.linalg.solve(Us.T@Us+regularization*np.eye(U.shape[1]),Us.T)
