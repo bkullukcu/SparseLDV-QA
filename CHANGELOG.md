@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased — README figures and documentation
+## 0.8.3
+
+- Fix synthetic holdout leakage and plot magnitude and phase at an eligible omitted point on a fixed asymmetric grid.
+- Add completed-field and absolute-error metrics and same-layout null predictions.
+- Reject non-finite graph, selector and alternative reconstruction parameters.
+- Retain real-data numerical operator defaults.
+
+### README figures and documentation
 
 - Two README figures generated from deterministic two-resonance FRFs, including training-only spatial selection and held-out complex reconstruction.
 - Added a standalone figure regeneration script, a short FAQ and figure validation tests.
