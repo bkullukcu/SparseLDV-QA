@@ -7,7 +7,7 @@ import numpy as np
 from scipy.spatial.distance import cdist
 
 __all__ = ['complex_frac', 'quality_weights', 'graph_laplacian', 'select_points',
-           'reconstruct', 'group_splits', 'evaluate_reconstruction']
+           'reconstruct', 'group_splits', 'evaluate_reconstruction', 'null_predictions']
 
 
 def complex_frac(a, b, axis=-1):
@@ -110,7 +110,12 @@ def group_splits(groups):
 
 
 def evaluate_reconstruction(truth,prediction,observed_indices):
-    """Score only unmeasured points; NRMSE uses total complex energy."""
+    """Score omitted points and completed-field NRMSE (exact observations assumed).
+
+    Absolute error and omitted truth norm expose denominator changes. The
+    completed-field metric assumes prediction is replaced by truth on observed
+    points, and is intended for retrospective subsampling only.
+    """
     a,b=np.asarray(truth,complex),np.asarray(prediction,complex)
     if a.shape!=b.shape or a.ndim!=2 or not np.isfinite(a).all() or not np.isfinite(b).all():
         raise ValueError('matching finite (point,frequency) arrays required')
@@ -120,6 +125,25 @@ def evaluate_reconstruction(truth,prediction,observed_indices):
     if not mask.any():raise ValueError('no unmeasured points remain')
     den=np.linalg.norm(a[mask])
     if den==0:raise ValueError('zero-energy truth')
-    return {'nrmse':float(np.linalg.norm(a[mask]-b[mask])/den),
-            'median_frac':float(np.nanmedian(complex_frac(a[mask],b[mask]))),
-            'unmeasured_points':int(mask.sum())}
+    err=np.linalg.norm(a[mask]-b[mask]); c=complex_frac(a[mask],b[mask])
+    return {'nrmse':float(err/den),
+            'median_frac':float(np.nanmedian(c)) if np.isfinite(c).any() else float('nan'),
+            'unmeasured_points':int(mask.sum()),
+            'full_field_nrmse':float(err/np.linalg.norm(a)),
+            'absolute_error':float(err), 'omitted_energy':float(den)}
+
+def null_predictions(training, observed, indices):
+    """Zero-fill and training-mean fields, with identical measured observations.
+
+    Only training scans and measured observations may be supplied.
+    """
+    h=np.asarray(training,complex); y=np.asarray(observed,complex); s=np.asarray(indices)
+    if h.ndim!=3 or not all(h.shape) or not np.isfinite(h).all():
+        raise ValueError('finite nonempty training tensor required')
+    if s.ndim!=1 or s.dtype.kind not in 'iu' or not len(s) or len(np.unique(s))!=len(s) or np.any((s<0)|(s>=h.shape[1])):
+        raise ValueError('unique valid indices required')
+    if y.shape!=(len(s),h.shape[2]) or not np.isfinite(y).all():
+        raise ValueError('invalid observations')
+    zero=np.zeros(h.shape[1:],complex); mean=h.mean(axis=0)
+    zero[s]=y; mean[s]=y
+    return {'zero':zero,'mean':mean}

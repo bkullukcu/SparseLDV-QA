@@ -34,6 +34,11 @@ def test_citation_matches_project_version_and_readme_doi():
     version = re.search(r"(?m)^version:\s*['\"]?([^\s'\"]+)", citation)
     doi = re.search(r"(?m)^doi:\s*['\"]?([^\s'\"]+)", citation)
     assert version is not None, "CITATION.cff has no version"
-    assert doi is not None, "CITATION.cff has no DOI"
     assert version.group(1) == project["version"]
-    assert f"https://doi.org/{doi.group(1)}" in readme
+    if doi is None:
+        # A new source version may precede its archival DOI. It must explicitly
+        # distinguish an earlier archived version; never fabricate a DOI.
+        assert f"This DOI does not identify v{project['version']}." in readme
+        assert re.search(r"Archived \*\*v[^*]+\*\*: \[Zenodo\]\(https://doi.org/[^)]+\)", readme)
+    else:
+        assert f"https://doi.org/{doi.group(1)}" in readme
