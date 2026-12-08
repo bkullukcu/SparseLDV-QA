@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sparseldv-qa"
-version = "0.8.2"
+version = "0.8.3"
 description = "Quality-aware spatial sample selection and auditable complex FRF reconstruction for scanning laser vibrometry."
 readme = "README.md"
 requires-python = ">=3.10"
