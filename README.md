@@ -56,10 +56,10 @@ The converter checks the frequency grid and spatial sample identifiers before wr
 For observed FRFs $\mathbf{H}_{\mathrm{obs}}$ at selected spatial positions, reconstruction solves
 
 $$
-\left(\mathbf{D}+\alpha\mathbf{L}+\varepsilon\mathbf{I}\right)\widehat{\mathbf{H}}=\mathbf{B},
+\left(\mathbf{D}+\alpha\mathbf{L}\right)\widehat{\mathbf{H}}=\mathbf{B},
 $$
 
-where $\mathbf{L}$ is a graph Laplacian derived from spatial coordinates, $\mathbf{D}$ contains observation weights at the measured positions, and $\mathbf{B}$ contains the weighted measured complex FRFs. The regularization parameter $\alpha$ controls spatial smoothing. Sensor selection and parameter tuning must use training data only.
+where $\mathbf{L}$ is a graph Laplacian derived from spatial coordinates, $\mathbf{D}$ contains observation weights at the measured positions, and $\mathbf{B}$ contains the weighted measured complex FRFs. The regularization parameter $\alpha$ controls spatial smoothing. Sensor selection and parameter tuning must use training data only. The graph solve requires at least one positive-weight sensor per connected component. Pass `laplacian=L` to `select_points` to enforce this coverage constraint during selection. The unshifted solver warns about poor conditioning and rejects a failed constant-field diagnostic. These checks do not establish physical identifiability; spatial smoothing cannot extrapolate an unmeasured antinode in a real-valued scalar field.
 
 Evaluation reports complex-response NRMSE and median FRAC at withheld positions. The API also returns retrospective completed-field NRMSE (exact measured points assumed), absolute error and the omitted truth norm. Use `null_predictions(training, observed, indices)` to compare zero-fill and training-mean predictions on the same measurement layout. The graph default is a transparent baseline, not a universal recommendation. For experimental comparisons, use reference FRFs from independent measurement groups.
 

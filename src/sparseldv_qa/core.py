@@ -5,9 +5,10 @@ A coherence value is a reliability descriptor, not an independent replicate.
 """
 import numpy as np
 from scipy.spatial.distance import cdist
+from ._graph import validated_graph, require_coverage, solve_observed_graph
 
 __all__ = ['complex_frac', 'quality_weights', 'graph_laplacian', 'select_points',
-           'reconstruct', 'group_splits', 'evaluate_reconstruction', 'null_predictions']
+           'require_observed_component', 'reconstruct', 'group_splits', 'evaluate_reconstruction', 'null_predictions']
 
 
 def complex_frac(a, b, axis=-1):
@@ -48,12 +49,14 @@ def graph_laplacian(coordinates, neighbors=6):
     return np.diag(w.sum(axis=1))-w
 
 
-def select_points(training, count, quality=None, ridge=0.05):
+def select_points(training, count, quality=None, ridge=0.05, *, laplacian=None):
     """Greedy regularized log-determinant selection on complex response features.
 
     Each training sample is energy-normalized; features are point rows and
     real/imaginary sample-frequency columns. Quality scales rows by sqrt(q).
     Selection uses no held-out scan. Returned indices are ordered by selection.
+    Optional laplacian enforces one positive-quality sensor per graph component;
+    it does not guarantee conditioning or physical identifiability.
     """
     h=np.asarray(training,complex)
     if h.ndim!=3 or not np.isfinite(h).all():
@@ -64,6 +67,12 @@ def select_points(training, count, quality=None, ridge=0.05):
     q=np.ones(n) if quality is None else np.asarray(quality,float)
     if q.shape!=(n,) or not np.isfinite(q).all() or np.any((q<0)|(q>1)) or np.sum(q>0)<count:
         raise ValueError('quality must provide enough positive weights in [0,1]')
+    labels=None
+    if laplacian is not None:
+        _, n_components, labels=validated_graph(laplacian)
+        if len(labels)!=n:raise ValueError('Laplacian/training point mismatch')
+        if count<n_components:raise ValueError('sensor budget cannot cover components')
+        if len(np.unique(labels[q>0]))!=n_components:raise ValueError('component has no eligible sensor')
     norms=np.sqrt(np.mean(abs(h)**2,axis=(1,2),keepdims=True))
     if np.any(norms==0):raise ValueError('zero-energy training sample')
     a=(h/norms).transpose(1,0,2).reshape(n,-1)
@@ -73,23 +82,33 @@ def select_points(training, count, quality=None, ridge=0.05):
     # Schur complement updates equal greedy logdet gains for K_SS + ridge I.
     for _ in range(count):
         gain=np.diag(residual).copy();gain[q==0]=-np.inf;gain[chosen]=-np.inf
+        if labels is not None:
+            missing=np.setdiff1d(np.arange(n_components),labels[chosen])
+            if count-len(chosen)==len(missing):gain[~np.isin(labels,missing)]=-np.inf
         j=int(np.argmax(gain));chosen.append(j)
         col=residual[:,j].copy();residual-=np.outer(col,col)/(ridge+residual[j,j])
     return np.asarray(chosen,int)
 
 
-def reconstruct(observed, indices, laplacian, alpha=0.1, quality=None):
-    """Solve (D + alpha L + eps I) H = D H_obs for all frequency bins.
+def require_observed_component(laplacian, indices):
+    """Reject a component without a measured point, not a physical rank test."""
+    l,n_components,labels=validated_graph(laplacian)
+    s=np.asarray(indices)
+    if s.ndim!=1 or s.dtype.kind not in 'iu' or not len(s) or np.any((s<0)|(s>=len(l))):
+        raise ValueError('valid integer point indices required')
+    require_coverage(labels,n_components,s)
 
-    observed is (selected_point, frequency). Regularization alpha is relative to
-    the unnormalised graph. Set it before outer validation, or tune inside it.
+
+def reconstruct(observed, indices, laplacian, alpha=0.1, quality=None):
+    """Solve (D + alpha L) H = D H_obs for all frequency bins.
+
+    Every component requires a positive-weight observation. The combinatorial
+    Laplacian baseline has no diagonal shift; weak couplings may still make
+    physical predictions unreliable. Warn on poor conditioning, reject a failed
+    constant-field diagnostic, and never silently fill unobserved components.
     """
     y=np.asarray(observed,complex);s=np.asarray(indices)
-    l=np.asarray(laplacian,float)
-    if l.ndim!=2 or l.shape[0]!=l.shape[1] or not np.isfinite(l).all() or not np.allclose(l,l.T):
-        raise ValueError('symmetric finite Laplacian required')
-    if not np.allclose(l.sum(axis=1),0,atol=1e-8) or np.linalg.eigvalsh(l).min() < -1e-8:
-        raise ValueError('matrix is not a positive semidefinite Laplacian')
+    l,n_components,labels=validated_graph(laplacian)
     n=len(l)
     if s.ndim!=1 or s.dtype.kind not in 'iu' or len(np.unique(s))!=len(s) or np.any((s<0)|(s>=n)):
         raise ValueError('unique integer point indices required')
@@ -98,8 +117,7 @@ def reconstruct(observed, indices, laplacian, alpha=0.1, quality=None):
     q=np.ones(len(s)) if quality is None else np.asarray(quality,float)
     if q.shape!=(len(s),) or not np.isfinite(q).all() or np.any((q<=0)|(q>1)):
         raise ValueError('observation quality must be in (0,1]')
-    d=np.zeros(n);d[s]=q;rhs=np.zeros((n,y.shape[1]),complex);rhs[s]=q[:,None]*y
-    return np.linalg.solve(np.diag(d)+alpha*l+1e-10*np.eye(n),rhs)
+    return solve_observed_graph(l,labels,n_components,s,q,y,alpha)
 
 
 def group_splits(groups):

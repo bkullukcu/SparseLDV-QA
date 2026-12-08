@@ -7,7 +7,7 @@ estimated from outer-fold training scans only.
 from __future__ import annotations
 import numpy as np
 from scipy.spatial.distance import cdist
-from .core import graph_laplacian
+from .core import graph_laplacian, reconstruct
 
 
 def _validate_coordinates_indices(coordinates, selected):
@@ -54,11 +54,7 @@ def graph_operator(coordinates, selected, alpha=0.1, neighbors=6):
     x,s=_validate_coordinates_indices(coordinates,selected)
     if not np.isfinite(alpha) or alpha<=0:raise ValueError('alpha > 0 required')
     L=graph_laplacian(x,neighbors=neighbors)
-    A=alpha*L+1e-10*np.eye(len(x))
-    A[s,s]+=1
-    B=np.zeros((len(x),len(s)))
-    B[s,np.arange(len(s))]=1
-    return np.linalg.solve(A,B)
+    return reconstruct(np.eye(len(s)),s,L,alpha=alpha).real
 
 
 def pod_basis(training, n_modes=8):

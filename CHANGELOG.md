@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — graph observability and numerical diagnostics
+
+- Reject graph components without a positive observation, remove the fixed diagonal shift, and share the solve between both graph APIs.
+- Optional component coverage in `select_points`; explicitly reject non-combinatorial custom Laplacians and warn on poor conditioning.
+- Behaviour changes affect graph baseline results; existing published benchmark values are not reinterpreted.
+
 ## 0.8.3
 
 - Fix synthetic holdout leakage and plot magnitude and phase at an eligible omitted point on a fixed asymmetric grid.
