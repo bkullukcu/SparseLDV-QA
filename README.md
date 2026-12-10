@@ -8,6 +8,10 @@ SparseLDV-QA selects spatial measurement locations from training FRFs and recons
 
 **Research software preview · v0.8.3 · Python 3.10–3.13 · MIT**
 
+## Interactive demo
+
+[Open the browser demo on Hugging Face](https://huggingface.co/spaces/bkullukcu/SparseLDV-QA). Explore measurement-point selection and reconstruction errors on synthetic complex frequency-response functions. The demo illustrates selected methods and does not establish independent experimental validation. No installation is required.
+
 ## Example: select points, reconstruct responses
 
 ![Synthetic sensor placement on a measurement grid](docs/figures/sensor_selection.svg)
