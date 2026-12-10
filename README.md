@@ -2,7 +2,9 @@
 
 **Sensor placement and complex frequency-response reconstruction for sparse vibrometry.**
 
-Archived **v0.8.2**: [Zenodo](https://doi.org/10.5281/zenodo.23661585). This DOI does not identify v0.8.3.
+Archived **v0.8.3**: [Zenodo](https://doi.org/10.5281/zenodo.24953832).
+
+Historical release **v0.8.2**: [Zenodo](https://doi.org/10.5281/zenodo.23661585).
 
 SparseLDV-QA selects spatial measurement locations from training FRFs and reconstructs the complex response at unmeasured locations. The package exposes response-based selection, geometric and QR/POD baselines, graph-regularized reconstruction, and held-out error measures. It is intended for researchers working with scanning laser Doppler vibrometry and other spatially sampled FRF data.
 

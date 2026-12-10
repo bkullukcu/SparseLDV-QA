@@ -3,6 +3,7 @@ message: "Please cite this software and the original datasets separately."
 title: "SparseLDV-QA"
 type: software
 version: 0.8.3
+doi: 10.5281/zenodo.24953832
 authors:
   - family-names: Kullukcu
     given-names: Berkay

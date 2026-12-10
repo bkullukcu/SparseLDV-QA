@@ -112,7 +112,9 @@ def group_splits(groups):
 def evaluate_reconstruction(truth,prediction,observed_indices):
     """Score omitted points and completed-field NRMSE (exact observations assumed).
 
-    Absolute error and omitted truth norm expose denominator changes. The
+    Absolute error and omitted truth norm expose denominator changes.
+    The legacy return key ``omitted_energy`` stores the omitted truth L2 norm,
+    not its square; the key is retained for API compatibility. The
     completed-field metric assumes prediction is replaced by truth on observed
     points, and is intended for retrospective subsampling only.
     """
