@@ -19,3 +19,6 @@ The 6×6 grid, four training scans, held-out scan, 350 frequencies, greedy log-d
 Software citation: [CITATION.cff](https://github.com/bkullukcu/SparseLDV-QA/blob/main/CITATION.cff). Archived v0.8.2: [Zenodo](https://doi.org/10.5281/zenodo.23661585). That DOI does not identify this Space or v0.8.3.
 
 No network calls, dependencies or uploads are needed. Open `index.html` alongside `data.js`. MIT license; original rights of third-party material remain unchanged.
+
+## Maintenance
+The Space payload is maintained in the linked GitHub repository under `huggingface/space/`. Changes are synchronized from the current `main` branch after successful CI. The Space contains only the explicitly documented synthetic demonstration assets.
